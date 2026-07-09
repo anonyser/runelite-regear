@@ -18,6 +18,8 @@ import net.runelite.client.plugins.banktags.BankTagsService;
 import net.runelite.client.plugins.banktags.TagManager;
 import net.runelite.client.plugins.banktags.tabs.Layout;
 import net.runelite.client.plugins.banktags.tabs.LayoutManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The bank layout engine. When the bank is open, this resolves the active target of each enabled list
@@ -48,6 +50,7 @@ class RegearBankController
 	// tag; it never appears in the tag bar (setHidden) and is filtered by a registered predicate, so no
 	// per-item tags are ever written to the user's config.
 	private static final String REGEAR_TAG = "regearguide";
+	private static final Logger log = LoggerFactory.getLogger(RegearBankController.class);
 
 	/** One positioned (or missing) active item, recorded for the overlay to annotate. */
 	static final class Placement
@@ -204,7 +207,10 @@ class RegearBankController
 		final Set<Integer> bankIds = new HashSet<>();
 		for (Item it : bank.getItems())
 		{
-			if (it.getId() >= 0)
+			// Only REAL items count as present. A bank placeholder is the item id with quantity 0;
+			// counting it made the guide think the primary was in the bank and never fall back to an
+			// "or" alternative (the placeholder bug). Skip quantity 0.
+			if (it.getId() >= 0 && it.getQuantity() > 0)
 			{
 				bankIds.add(itemManager.canonicalize(it.getId()));
 			}
@@ -280,6 +286,9 @@ class RegearBankController
 					}
 				}
 			}
+			log.debug("[bank] {} lane{} slot{} item={} alts={} bankHasPrimary={} -> {}",
+				p.listName, p.lane, p.slot, p.item.id, p.item.alts,
+				bankIds.contains(itemManager.canonicalize(p.item.id)), shownId < 0 ? "MISSING" : shownId);
 			if (shownId < 0)
 			{
 				p.missing = true;
@@ -304,6 +313,8 @@ class RegearBankController
 		layoutManager.saveLayout(layout);
 		bankTags.openTag(REGEAR_TAG, layout, BankTagsService.OPTION_HIDE_TAG_NAME);
 		lastApplied = true;
+		log.debug("[apply] window={} placements={} missing={}", newWindow.size(), placements.size(),
+			missingLabels.size());
 	}
 
 	/** Register the hidden filter predicate once. The predicate reads {@link #windowIds} live. */
