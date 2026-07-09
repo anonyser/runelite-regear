@@ -11,6 +11,7 @@ import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.InventoryID;
 import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.banktags.BankTagsPlugin;
@@ -203,17 +204,25 @@ class RegearBankController
 			return;
 		}
 
-		// Canonical ids currently in the bank, for the "or"-alternative pick and the missing check.
+		// Canonical ids of the REAL items in the bank, for the "or"-alternative pick and the missing
+		// check. A bank placeholder (the greyed slot with a "Release" option) must NOT count as present,
+		// or the guide keeps showing the primary and never falls back to an "or" alternative (the
+		// placeholder bug). A placeholder is either the item id at quantity 0, or a distinct placeholder
+		// item id that canonicalizes back to the real item; skip both.
 		final Set<Integer> bankIds = new HashSet<>();
 		for (Item it : bank.getItems())
 		{
-			// Only REAL items count as present. A bank placeholder is the item id with quantity 0;
-			// counting it made the guide think the primary was in the bank and never fall back to an
-			// "or" alternative (the placeholder bug). Skip quantity 0.
-			if (it.getId() >= 0 && it.getQuantity() > 0)
+			final int id = it.getId();
+			if (id < 0 || it.getQuantity() <= 0)
 			{
-				bankIds.add(itemManager.canonicalize(it.getId()));
+				continue;
 			}
+			final ItemComposition comp = itemManager.getItemComposition(id);
+			if (comp != null && comp.getPlaceholderTemplateId() != -1)
+			{
+				continue; // a bank placeholder, not a real item
+			}
+			bankIds.add(itemManager.canonicalize(id));
 		}
 
 		// Resolve the active target of every enabled list into a slot, tracking cross-list overlap. A
@@ -270,6 +279,19 @@ class RegearBankController
 			// Show whichever of the item's ids (primary, then "or" alternatives) is actually in the bank.
 			int shownId = -1;
 			final int primary = itemManager.canonicalize(p.item.id);
+			if (log.isDebugEnabled())
+			{
+				// Diagnose the placeholder case: dump every bank slot that canonicalises to this target.
+				for (Item bi : bank.getItems())
+				{
+					if (bi.getId() >= 0 && itemManager.canonicalize(bi.getId()) == primary)
+					{
+						final ItemComposition c = itemManager.getItemComposition(bi.getId());
+						log.debug("[slot] target={} bankId={} qty={} placeholderTemplate={}",
+							primary, bi.getId(), bi.getQuantity(), c == null ? -2 : c.getPlaceholderTemplateId());
+					}
+				}
+			}
 			if (bankIds.contains(primary))
 			{
 				shownId = primary;
