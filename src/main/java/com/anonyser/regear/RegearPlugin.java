@@ -454,12 +454,25 @@ public class RegearPlugin extends Plugin
 				lower.add(l.name.toLowerCase());
 			}
 		}
+		final Set<Integer> freshIds = new HashSet<>();
 		for (RegearList l : incoming)
 		{
 			l.name = RegearShare.uniqueName(l.name, lower);
 			lower.add(l.name.toLowerCase());
 			data.lists.add(l);
+			for (RegearItem it : l.items)
+			{
+				if (it != null)
+				{
+					freshIds.add(it.id);
+					if (it.alts != null)
+					{
+						freshIds.addAll(it.alts);
+					}
+				}
+			}
 		}
+		freshenBaseline(freshIds);
 		commit();
 		return incoming.size();
 	}
@@ -472,6 +485,30 @@ public class RegearPlugin extends Plugin
 	void setShowItemIds(boolean show)
 	{
 		configManager.setConfiguration(RegearConfig.GROUP, "showItemIds", show);
+	}
+
+	/**
+	 * Treat the given item ids as not-yet-withdrawn from here: raise their baseline to the current
+	 * inventory count. Called when items are ADDED to a list while banking -- a copy already in the
+	 * inventory (typically withdrawn moments before being added) would otherwise count as withdrawn
+	 * progress and the fresh lane would park past the item instead of showing it in the bank. Also
+	 * resets any progress other lists had recorded for the same id, which matches what adding an
+	 * item mid-run means: start it fresh.
+	 */
+	void freshenBaseline(java.util.Collection<Integer> ids)
+	{
+		if (ids.isEmpty() || !bankOpen)
+		{
+			return;
+		}
+		clientThread.invoke(() ->
+		{
+			final Map<Integer, Integer> cur = currentInventory();
+			for (int id : ids)
+			{
+				baseline.put(id, cur.getOrDefault(id, 0));
+			}
+		});
 	}
 
 	// --- Persistence -------------------------------------------------------------------------------

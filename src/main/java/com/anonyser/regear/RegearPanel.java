@@ -565,6 +565,7 @@ class RegearPanel extends PluginPanel
 			{
 				list.items.add(new RegearItem(id));
 			}
+			plugin.freshenBaseline(ids);
 			plugin.commit();
 			if (created)
 			{
@@ -794,6 +795,7 @@ class RegearPanel extends PluginPanel
 			return;
 		}
 		list.items.add(new RegearItem(id));
+		plugin.freshenBaseline(java.util.Collections.singletonList(id));
 		plugin.commit();
 		refreshForSelection();
 	}
@@ -1184,6 +1186,7 @@ class RegearPanel extends PluginPanel
 		{
 			it.alts.add(altId);
 		}
+		plugin.freshenBaseline(java.util.Collections.singletonList(altId));
 		plugin.commit();
 	}
 
