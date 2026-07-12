@@ -41,12 +41,14 @@ class RegearIdOverlay extends WidgetItemOverlay
 		final String text = Integer.toString(itemId);
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		final FontMetrics fm = graphics.getFontMetrics();
-		final int x = bounds.x + 1;
-		final int y = bounds.y + bounds.height - 2;
-		// A filled backing strip keeps the id readable over item art and over other plugins' text
-		// (charge counts and the like); bottom-left keeps it clear of the game's own quantity text.
+		final int tw = fm.stringWidth(text);
+		final int x = bounds.x + (bounds.width - tw) / 2;
+		final int y = bounds.y + (bounds.height + fm.getAscent()) / 2 - 1;
+		// Dead centre of the icon, on a filled backing strip: the game's quantity owns the top-left
+		// corner and charge counters / Regear's own withdraw progress own the bottom-left, so the
+		// middle is the one spot where the id stays readable without piling onto other text.
 		graphics.setColor(new Color(0, 0, 0, 180));
-		graphics.fillRect(x - 1, y - fm.getAscent(), fm.stringWidth(text) + 3, fm.getAscent() + 3);
+		graphics.fillRect(x - 2, y - fm.getAscent(), tw + 4, fm.getAscent() + 3);
 		graphics.setColor(Color.WHITE);
 		graphics.drawString(text, x, y);
 	}
