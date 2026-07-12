@@ -1,6 +1,7 @@
 package com.anonyser.regear;
 
 import java.awt.Color;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import javax.inject.Inject;
@@ -39,11 +40,13 @@ class RegearIdOverlay extends WidgetItemOverlay
 		}
 		final String text = Integer.toString(itemId);
 		graphics.setFont(FontManager.getRunescapeSmallFont());
+		final FontMetrics fm = graphics.getFontMetrics();
 		final int x = bounds.x + 1;
-		final int y = bounds.y + bounds.height - 1;
-		// A one-pixel shadow keeps the white readable over bright item sprites.
-		graphics.setColor(Color.BLACK);
-		graphics.drawString(text, x + 1, y + 1);
+		final int y = bounds.y + bounds.height - 2;
+		// A filled backing strip keeps the id readable over item art and over other plugins' text
+		// (charge counts and the like); bottom-left keeps it clear of the game's own quantity text.
+		graphics.setColor(new Color(0, 0, 0, 180));
+		graphics.fillRect(x - 1, y - fm.getAscent(), fm.stringWidth(text) + 3, fm.getAscent() + 3);
 		graphics.setColor(Color.WHITE);
 		graphics.drawString(text, x, y);
 	}

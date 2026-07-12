@@ -66,6 +66,8 @@ class RegearBankController
 		int withdrawn;       // amount of this item withdrawn so far toward its required quantity
 		int required;        // quantity to withdraw before the lane advances (>=1)
 		int shownId;         // the canonical id actually shown/withdrawn (primary, or an "or" alternative)
+		int itemIndex;       // position of the active item within its list (the withdraw order)
+		boolean current;     // this is the slot its list wants clicked next (earliest pending item)
 
 		Placement(String listName, int lane, int slot, RegearItem item)
 		{
@@ -255,6 +257,7 @@ class RegearBankController
 				p.next = list.nextItem(lane);
 				p.withdrawn = list.getWithdrawn(lane);
 				p.required = Math.max(1, item.quantity);
+				p.itemIndex = list.activeIndex(lane);
 				if (bySlot.containsKey(slot))
 				{
 					overlapDetected = true;
@@ -323,6 +326,27 @@ class RegearBankController
 			layout.setItemAtPos(shownId, p.slot);
 			newWindow.add(shownId);
 			placements.add(p);
+		}
+
+		// Mark, per list, the slot the player should click NOW: the earliest pending item (lowest
+		// list index) among its visible, present slots. The overlay draws it in the "current click"
+		// colour, and it moves through the order in real time as lanes advance.
+		final Map<RegearList, Placement> currentByList = new LinkedHashMap<>();
+		for (Placement p : placements)
+		{
+			if (p.missing)
+			{
+				continue;
+			}
+			final Placement best = currentByList.get(p.list);
+			if (best == null || p.itemIndex < best.itemIndex)
+			{
+				currentByList.put(p.list, p);
+			}
+		}
+		for (Placement p : currentByList.values())
+		{
+			p.current = true;
 		}
 
 		// Update the live filter set, then drive core to filter + lay out the bank. openTag relayouts
