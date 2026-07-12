@@ -243,6 +243,7 @@ public class RegearPlugin extends Plugin
 			clientThread.invoke(() ->
 			{
 				applyBankLayout();
+				bankController.forceRebuild();
 				SwingUtilities.invokeLater(this::refreshWarnings);
 			});
 		}
@@ -349,6 +350,7 @@ public class RegearPlugin extends Plugin
 				clientThread.invoke(() ->
 				{
 					applyBankLayout();
+					bankController.forceRebuild();
 					SwingUtilities.invokeLater(this::refreshWarnings);
 				});
 			}
@@ -371,6 +373,9 @@ public class RegearPlugin extends Plugin
 			{
 				reconcileAll();
 				applyBankLayout();
+				// A panel edit changes what the bank should show without any container change, so
+				// nothing would rebuild the bank view until the next withdrawal or reopen -- force it.
+				bankController.forceRebuild();
 				SwingUtilities.invokeLater(this::refreshWarnings);
 			});
 		}
@@ -415,6 +420,7 @@ public class RegearPlugin extends Plugin
 			clientThread.invoke(() ->
 			{
 				applyBankLayout();
+				bankController.forceRebuild();
 				SwingUtilities.invokeLater(this::refreshWarnings);
 			});
 		}
@@ -656,6 +662,7 @@ public class RegearPlugin extends Plugin
 			{
 				applyDragDelay();
 				applyBankLayout();
+				bankController.forceRebuild();
 				SwingUtilities.invokeLater(this::refreshWarnings);
 			});
 		}
@@ -979,6 +986,7 @@ public class RegearPlugin extends Plugin
 			reconcileAll();
 			save();
 			applyBankLayout();
+			bankController.forceRebuild();
 			SwingUtilities.invokeLater(this::refreshWarnings);
 		});
 	}
@@ -999,6 +1007,7 @@ public class RegearPlugin extends Plugin
 			reconcileAll();
 			save();
 			applyBankLayout();
+			bankController.forceRebuild();
 			SwingUtilities.invokeLater(this::refreshWarnings);
 		});
 	}

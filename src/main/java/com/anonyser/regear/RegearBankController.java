@@ -13,7 +13,10 @@ import net.runelite.api.InventoryID;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.plugins.bank.BankSearch;
 import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.plugins.banktags.BankTagsService;
 import net.runelite.client.plugins.banktags.TagManager;
@@ -84,6 +87,7 @@ class RegearBankController
 	private final BankTagsPlugin bankTags;
 	private final TagManager tagManager;
 	private final LayoutManager layoutManager;
+	private final BankSearch bankSearch;
 
 	private RegearData data;
 	private final List<Placement> placements = new ArrayList<>();
@@ -106,7 +110,7 @@ class RegearBankController
 
 	@Inject
 	RegearBankController(Client client, RegearConfig config, ItemManager itemManager,
-		BankTagsPlugin bankTags, TagManager tagManager, LayoutManager layoutManager)
+		BankTagsPlugin bankTags, TagManager tagManager, LayoutManager layoutManager, BankSearch bankSearch)
 	{
 		this.client = client;
 		this.config = config;
@@ -114,6 +118,7 @@ class RegearBankController
 		this.bankTags = bankTags;
 		this.tagManager = tagManager;
 		this.layoutManager = layoutManager;
+		this.bankSearch = bankSearch;
 	}
 
 	void setData(RegearData data)
@@ -371,6 +376,26 @@ class RegearBankController
 			tagManager.registerTag(REGEAR_TAG, id -> windowIds.contains(itemManager.canonicalize(id)));
 			tagManager.setHidden(REGEAR_TAG, true);
 			tagRegistered = true;
+		}
+	}
+
+	/**
+	 * Force the bank widget to rebuild so a layout change shows at once. Panel and config edits
+	 * need this: openTag with our tag already active does not rebuild the view by itself, so
+	 * without a bank/inventory change the new window would not appear until the next natural
+	 * rebuild (a withdrawal, a tab click, or reopening the bank). The same call core's own tag
+	 * tabs use. Client thread only.
+	 */
+	void forceRebuild()
+	{
+		if (!lastApplied)
+		{
+			return;
+		}
+		final Widget bank = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		if (bank != null && !bank.isHidden())
+		{
+			bankSearch.layoutBank();
 		}
 	}
 
